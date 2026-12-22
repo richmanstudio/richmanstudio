@@ -64,5 +64,16 @@
     },
     "status": 200,
     "date": "2026-12-22T10:40:29.388Z"
+  },
+  {
+    "file": "preview/media/roster-mobile.webp",
+    "url": "https://roster-id-staging.vercel.app/ru",
+    "title": "ROSTER",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "status": 200,
+    "date": "2026-12-22T10:43:28.369Z"
   }
 ]

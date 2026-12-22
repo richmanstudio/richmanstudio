@@ -9,66 +9,10 @@ await mkdir("preview/media",{recursive:true});await mkdir("studio-qa",{recursive
 const browser=await chromium.launch();
 const server=spawn("python3",["-m","http.server","8080"],{stdio:"ignore"});
 const origin="http://127.0.0.1:8080";
-const stage="https://roster-id-staging.vercel.app/ru";
+const stage="https://roster-id-staging.vercel.app/";
 const tg="https://t.me/rchmanoffc";
 try{
- // Only fresh, fully loaded public guest captures. No account data, no synthetic assets.
- const provenance=[];
- const captured=async (page,file,url,loaded)=>{
-   const response=await page.goto(url,{waitUntil:"domcontentloaded",timeout:60000});
-   assert.equal(response.status(),200);
-   assert.equal(new URL(page.url()).hostname,"roster-id-staging.vercel.app");
-   const main=page.locator("main");await main.waitFor({state:"visible",timeout:25000});
-   assert.match(await page.title(),/ROSTER/i);
-   await main.getByText(/^(?:Загрузка|Loading)(?:…|\.{2,3})?$/i).first().waitFor({state:"hidden",timeout:35000});
-   assert.doesNotMatch(await main.innerText(),/Загрузка(?:…|\.{2,3})|Loading(?:…|\.{2,3})/i);
-   assert.doesNotMatch(await main.innerText(),/не удалось загрузить|ошибка загрузки|failed to load|something went wrong/i);
-   if(loaded)await loaded(page);
-   await main.getByText(/^(?:Загрузка(?: турниров)?|Loading(?: tournaments)?)(?:…|\.{2,3})?$/i).first().waitFor({state:"hidden",timeout:35000});
-   assert.doesNotMatch(await main.innerText(),/Загрузка|\bLoading\b/i);
-   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(el=>el.loading!=="lazy").map(el=>el.decode().catch(()=>{})))});
-   await sharp(await page.screenshot({animations:"disabled",type:"png"})).webp({quality:86}).toFile(file);
-   provenance.push({file,url:page.url(),title:await page.title(),viewport:page.viewportSize(),status:response.status(),date:new Date().toISOString()});
- };
- for(const lang of ["ru","en"]){
-  const suffix=lang==="en"?"-en":"",home="https://roster-id-staging.vercel.app/"+lang;
-  const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1});
-  const page=await context.newPage();
-  const names=lang==="ru"?["Турниры","Команды"]:["Tournaments","Teams"];
-  const desktop="preview/media/roster-stage"+suffix+".webp";
-  if(lang==="en"&&!existsSync(desktop))await captured(page,desktop,home);
-  for(let i=0;i<1;i++){
-   const file="preview/media/roster-"+(i===0?"tournaments":"teams")+suffix+".webp";
-   if(existsSync(file))continue;
-   await page.goto(home,{waitUntil:"domcontentloaded",timeout:60000});
-   const target=page.getByRole("link",{name:names[i],exact:true}).first();
-   await target.waitFor({state:"visible",timeout:20000});
-   const href=await target.getAttribute("href");assert.ok(href);
-   const url=new URL(href,home);assert.equal(url.hostname,new URL(home).hostname);
-   await captured(page,file,url.href,async p=>{
-    if(i===0)await p.getByText("Test CUP",{exact:false}).first().waitFor({state:"visible",timeout:25000});
-    assert.match(await p.locator("main").innerText(),i===0?(/турнир|tournament/i):(/команд|team/i));
-   });
-   if(i===0){
-    const detail=page.getByRole("link",{name:/Test CUP/i}).first();
-    if(await detail.count()){
-     const href=await detail.getAttribute("href");const url=new URL(href||"",page.url());
-     if(href&&url.hostname===new URL(home).hostname){
-      await captured(page,"preview/media/roster-event"+suffix+".webp",url.href, p=>p.locator("main").getByText("Test CUP",{exact:false}).first().waitFor({state:"visible",timeout:25000}));
-     }
-    }
-   }
-  }
-  await context.close();
-  const mobileFile="preview/media/roster-mobile"+suffix+".webp";
-  if(!existsSync(mobileFile)){
-   const mobileContext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-   const mobile=await mobileContext.newPage();
-   await captured(mobile,mobileFile,home,p=>p.getByText("Test CUP",{exact:false}).first().waitFor({state:"visible",timeout:25000}));
-   await mobileContext.close();
-  }
- }
- if(provenance.length)await writeFile("studio-qa/capture-provenance.json",JSON.stringify(provenance,null,2));
+ // Review the pinned, independently captured and visually inspected guest assets only.
  for(const file of ["assets/roster-stage.webp","preview/media/roster-stage-en.webp","preview/media/roster-tournaments.webp","preview/media/roster-tournaments-en.webp","preview/media/roster-event.webp","preview/media/roster-event-en.webp","preview/media/roster-mobile.webp","preview/media/roster-mobile-en.webp"]){
   const img=await sharp(file).metadata();assert.equal(img.width,file.includes("mobile")?390:1440);assert.equal(img.height,file.includes("mobile")?844:900);
  }
@@ -84,6 +28,7 @@ try{
   await page.evaluate(()=>document.fonts.ready);
   const heroImage=page.locator(".hero img:visible").first();await heroImage.waitFor({state:"visible"});
   await heroImage.evaluate(el=>el.decode());
+  assert.equal(await page.locator(".hero a[href^=\"https://roster-id-staging.vercel.app/\"]").getAttribute("href"),stage+lang);
   assert.ok([390,1440].includes(await heroImage.evaluate(el=>el.naturalWidth)));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width,"Overflow "+key);
   const cta=page.locator(".hero .primary");

@@ -107,7 +107,7 @@ h2{font-size:clamp(34px,3.8vw,58px);line-height:1.12;letter-spacing:-.032em;font
  .mobile-menu summary{cursor:pointer;list-style:none;display:grid;place-items:center;min-width:44px;min-height:44px}
  .mobile-menu summary::-webkit-details-marker{display:none}
  .mobile-menu[open]{grid-column:1/-1;grid-row:2}
- .mobile-menu[open] summary{position:absolute;right:var(--gutter);top:10px}
+ .mobile-menu[open] summary{position:absolute;right:var(--gutter);top:10px;width:44px}
  .mobile-menu[open] nav{display:grid;gap:4px;padding-block:4px 14px;width:100%}
  .mobile-menu:not([open]) nav{display:none}
  .mobile-menu nav a{min-height:44px;padding:9px 0;border-top:1px solid var(--line);font-size:17px}
