@@ -1,0 +1,4 @@
+ROSTER public staging screenshot
+
+Source: https://roster-id-staging.vercel.app/ru
+Captured by Chromium 134 (viewport 1440×900, guest clean context) during GitHub Actions run 51031084346, artifact 17535497061. No account data. Screenshot converted losslessly in dimensions to WebP quality 82; source page was HTTP 200 and visibly showed the ROSTER hero and Test CUP.
