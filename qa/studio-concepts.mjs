@@ -12,36 +12,62 @@ const origin="http://127.0.0.1:8080";
 const stage="https://roster-id-staging.vercel.app/ru";
 const tg="https://t.me/rchmanoffc";
 try{
- // Only fresh public guest captures; no authentication and no fabricated assets.
+ // Only fresh, fully loaded public guest captures. No account data, no synthetic assets.
  const provenance=[];
- const guestContext=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1});
- const guest=await guestContext.newPage();
- for(const [label,file,pattern] of [["Турниры","roster-tournaments.webp",/турнир/i],["Команды","roster-teams.webp",/команд/i]]){
-  const dest="preview/media/"+file;
-  if(!existsSync(dest)){
-   const r=await guest.goto(stage,{waitUntil:"domcontentloaded",timeout:60000});
-   assert.equal(r.status(),200);
-   const target=guest.getByRole("link",{name:label,exact:true}).first();
-   await target.waitFor({state:"visible",timeout:15000});
-   const href=await target.getAttribute("href");
-   assert.ok(href);
-   const resolved=new URL(href,stage);
-   assert.equal(resolved.hostname,new URL(stage).hostname);
-   const response=await guest.goto(resolved.href,{waitUntil:"domcontentloaded",timeout:60000});
+ const captured=async (page,file,url,loaded)=>{
+   const response=await page.goto(url,{waitUntil:"domcontentloaded",timeout:60000});
    assert.equal(response.status(),200);
-   assert.equal(new URL(guest.url()).hostname,new URL(stage).hostname);
-   await guest.locator("main").waitFor({state:"visible",timeout:20000});
-   assert.match(await guest.title(),/ROSTER/i);
-   assert.match(await guest.locator("main").innerText(),pattern);
-   await guest.evaluate(()=>document.fonts.ready);
-   await sharp(await guest.screenshot({animations:"disabled",type:"png"})).webp({quality:85}).toFile(dest);
-   provenance.push({file,url:guest.url(),title:await guest.title(),viewport:"1440x900",status:response.status(),date:new Date().toISOString()});
+   assert.equal(new URL(page.url()).hostname,"roster-id-staging.vercel.app");
+   const main=page.locator("main");await main.waitFor({state:"visible",timeout:25000});
+   assert.match(await page.title(),/ROSTER/i);
+   await page.waitForFunction(()=>{const main=document.querySelector("main");return main&&!/Загрузка(?:…|\.{2,3})?|Loading(?:…|\.{2,3})?/i.test(main.innerText)},null,{timeout:35000});
+   assert.doesNotMatch(await main.innerText(),/не удалось загрузить|ошибка загрузки|failed to load|something went wrong/i);
+   if(loaded)await loaded(page);
+   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(el=>el.loading!=="lazy").map(el=>el.decode().catch(()=>{})))});
+   await sharp(await page.screenshot({animations:"disabled",type:"png"})).webp({quality:86}).toFile(file);
+   provenance.push({file,url:page.url(),title:await page.title(),viewport:page.viewportSize(),status:response.status(),date:new Date().toISOString()});
+ };
+ for(const lang of ["ru","en"]){
+  const suffix=lang==="en"?"-en":"",home="https://roster-id-staging.vercel.app/"+lang;
+  const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1});
+  const page=await context.newPage();
+  const names=lang==="ru"?["Турниры","Команды"]:["Tournaments","Teams"];
+  const desktop="preview/media/roster-stage"+suffix+".webp";
+  if(lang==="en"&&!existsSync(desktop))await captured(page,desktop,home);
+  for(let i=0;i<2;i++){
+   const file="preview/media/roster-"+(i===0?"tournaments":"teams")+suffix+".webp";
+   if(existsSync(file))continue;
+   await page.goto(home,{waitUntil:"domcontentloaded",timeout:60000});
+   const target=page.getByRole("link",{name:names[i],exact:true}).first();
+   await target.waitFor({state:"visible",timeout:20000});
+   const href=await target.getAttribute("href");assert.ok(href);
+   const url=new URL(href,home);assert.equal(url.hostname,new URL(home).hostname);
+   await captured(page,file,url.href,async p=>{
+    if(i===0)await p.getByText("Test CUP",{exact:false}).first().waitFor({state:"visible",timeout:25000});
+    assert.match(await p.locator("main").innerText(),i===0?(/турнир|tournament/i):(/команд|team/i));
+   });
+   if(i===0){
+    const detail=page.getByRole("link",{name:/Test CUP/i}).first();
+    if(await detail.count()){
+     const href=await detail.getAttribute("href");const url=new URL(href||"",page.url());
+     if(href&&url.hostname===new URL(home).hostname){
+      await captured(page,"preview/media/roster-event"+suffix+".webp",url.href, p=>p.locator("main").getByText("Test CUP",{exact:false}).first().waitFor({state:"visible",timeout:25000}));
+     }
+    }
+   }
+  }
+  await context.close();
+  const mobileFile="preview/media/roster-mobile"+suffix+".webp";
+  if(!existsSync(mobileFile)){
+   const mobileContext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+   const mobile=await mobileContext.newPage();
+   await captured(mobile,mobileFile,home,p=>p.locator("main").waitFor({state:"visible"}));
+   await mobileContext.close();
   }
  }
- await guestContext.close();
  if(provenance.length)await writeFile("studio-qa/capture-provenance.json",JSON.stringify(provenance,null,2));
- for(const file of ["assets/roster-stage.webp","preview/media/roster-tournaments.webp","preview/media/roster-teams.webp"]){
-  const img=await sharp(file).metadata();assert.equal(img.width,1440);assert.equal(img.height,900);
+ for(const file of ["assets/roster-stage.webp","preview/media/roster-stage-en.webp","preview/media/roster-tournaments.webp","preview/media/roster-tournaments-en.webp","preview/media/roster-teams.webp","preview/media/roster-teams-en.webp","preview/media/roster-mobile.webp","preview/media/roster-mobile-en.webp"]){
+  const img=await sharp(file).metadata();assert.equal(img.width,file.includes("mobile")?390:1440);assert.equal(img.height,file.includes("mobile")?844:900);
  }
  await new Promise(r=>setTimeout(r,700));
  for(const concept of ["editorial","gallery"])for(const lang of ["ru","en"])for(const viewport of [{width:1440,height:900},{width:1920,height:1080},{width:390,height:844},{width:320,height:780}]){
@@ -53,14 +79,17 @@ try{
   const response=await page.goto(url);assert.equal(response.status(),200);
   assert.equal(await page.locator("html").getAttribute("lang"),lang);
   await page.evaluate(()=>document.fonts.ready);
-  await page.locator(".hero img").waitFor({state:"visible"});
-  await page.waitForFunction(()=>document.querySelector(".hero img").naturalWidth===1440);
+  const heroImage=page.locator(".hero img:visible").first();await heroImage.waitFor({state:"visible"});
+  await heroImage.evaluate(el=>el.decode());
+  assert.ok([390,1440].includes(await heroImage.evaluate(el=>el.naturalWidth)));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width,"Overflow "+key);
   const cta=page.locator(".hero .primary");
   assert.equal(await cta.getAttribute("href"),tg);
   const box=await cta.boundingBox();assert.ok(box&&box.y+box.height<=viewport.height,"CTA below fold "+key);
-  const visual=await page.locator(".hero img").boundingBox();assert.ok(visual&&Math.min(viewport.height,visual.y+visual.height)-visual.y>=100,"Real product not visible above fold "+key);
+  const visual=await heroImage.boundingBox();assert.ok(visual&&Math.min(viewport.height,visual.y+visual.height)-visual.y>=100,"Real product not visible above fold "+key);
   await page.screenshot({path:"studio-qa/"+key+"-hero.png",animations:"disabled"});
+  await page.keyboard.press("Tab");assert.equal(await page.evaluate(()=>document.activeElement?.className),"skip","Keyboard skip access "+key);
+  await page.keyboard.press("Enter");assert.equal(await page.evaluate(()=>document.activeElement?.id),"main","Keyboard path to main "+key);
   for(const image of await page.locator(".gallery img").all()){
    await image.scrollIntoViewIfNeeded();
    await image.evaluate(el=>el.decode());
@@ -80,6 +109,7 @@ try{
    if(viewport.width===390&&lang==="ru")await page.screenshot({path:"studio-qa/"+key+"-menu.png",animations:"disabled"});
    await page.locator(".mobile-menu nav a:last-child").click();
    await page.waitForURL(/#contact$/);
+   assert.equal(await page.locator(".mobile-menu").getAttribute("open"),null,"Progressive menu closes after anchor "+key);
   }else{
    await page.locator(".desktop-nav a:last-child").click();
    await page.waitForURL(/#contact$/);
