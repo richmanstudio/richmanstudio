@@ -20,7 +20,8 @@ try{
    assert.equal(new URL(page.url()).hostname,"roster-id-staging.vercel.app");
    const main=page.locator("main");await main.waitFor({state:"visible",timeout:25000});
    assert.match(await page.title(),/ROSTER/i);
-   await page.waitForFunction(()=>{const main=document.querySelector("main");return main&&!/Загрузка(?:…|\.{2,3})?|Loading(?:…|\.{2,3})?/i.test(main.innerText)},null,{timeout:35000});
+   await main.getByText(/^(?:Загрузка|Loading)(?:…|\.{2,3})?$/i).first().waitFor({state:"hidden",timeout:35000});
+   assert.doesNotMatch(await main.innerText(),/Загрузка(?:…|\.{2,3})|Loading(?:…|\.{2,3})/i);
    assert.doesNotMatch(await main.innerText(),/не удалось загрузить|ошибка загрузки|failed to load|something went wrong/i);
    if(loaded)await loaded(page);
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(el=>el.loading!=="lazy").map(el=>el.decode().catch(()=>{})))});
