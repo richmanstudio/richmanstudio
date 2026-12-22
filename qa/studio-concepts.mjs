@@ -24,6 +24,8 @@ try{
    assert.doesNotMatch(await main.innerText(),/Загрузка(?:…|\.{2,3})|Loading(?:…|\.{2,3})/i);
    assert.doesNotMatch(await main.innerText(),/не удалось загрузить|ошибка загрузки|failed to load|something went wrong/i);
    if(loaded)await loaded(page);
+   await main.getByText(/^(?:Загрузка(?: турниров)?|Loading(?: tournaments)?)(?:…|\.{2,3})?$/i).first().waitFor({state:"hidden",timeout:35000});
+   assert.doesNotMatch(await main.innerText(),/Загрузка|\bLoading\b/i);
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(el=>el.loading!=="lazy").map(el=>el.decode().catch(()=>{})))});
    await sharp(await page.screenshot({animations:"disabled",type:"png"})).webp({quality:86}).toFile(file);
    provenance.push({file,url:page.url(),title:await page.title(),viewport:page.viewportSize(),status:response.status(),date:new Date().toISOString()});
@@ -35,7 +37,7 @@ try{
   const names=lang==="ru"?["Турниры","Команды"]:["Tournaments","Teams"];
   const desktop="preview/media/roster-stage"+suffix+".webp";
   if(lang==="en"&&!existsSync(desktop))await captured(page,desktop,home);
-  for(let i=0;i<2;i++){
+  for(let i=0;i<1;i++){
    const file="preview/media/roster-"+(i===0?"tournaments":"teams")+suffix+".webp";
    if(existsSync(file))continue;
    await page.goto(home,{waitUntil:"domcontentloaded",timeout:60000});
@@ -62,12 +64,12 @@ try{
   if(!existsSync(mobileFile)){
    const mobileContext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
    const mobile=await mobileContext.newPage();
-   await captured(mobile,mobileFile,home,p=>p.locator("main").waitFor({state:"visible"}));
+   await captured(mobile,mobileFile,home,p=>p.getByText("Test CUP",{exact:false}).first().waitFor({state:"visible",timeout:25000}));
    await mobileContext.close();
   }
  }
  if(provenance.length)await writeFile("studio-qa/capture-provenance.json",JSON.stringify(provenance,null,2));
- for(const file of ["assets/roster-stage.webp","preview/media/roster-stage-en.webp","preview/media/roster-tournaments.webp","preview/media/roster-tournaments-en.webp","preview/media/roster-teams.webp","preview/media/roster-teams-en.webp","preview/media/roster-mobile.webp","preview/media/roster-mobile-en.webp"]){
+ for(const file of ["assets/roster-stage.webp","preview/media/roster-stage-en.webp","preview/media/roster-tournaments.webp","preview/media/roster-tournaments-en.webp","preview/media/roster-event.webp","preview/media/roster-event-en.webp","preview/media/roster-mobile.webp","preview/media/roster-mobile-en.webp"]){
   const img=await sharp(file).metadata();assert.equal(img.width,file.includes("mobile")?390:1440);assert.equal(img.height,file.includes("mobile")?844:900);
  }
  await new Promise(r=>setTimeout(r,700));

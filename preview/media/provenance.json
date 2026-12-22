@@ -1,0 +1,68 @@
+[
+  {
+    "file": "preview/media/roster-tournaments.webp",
+    "url": "https://roster-id-staging.vercel.app/ru/tournaments",
+    "title": "ROSTER",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "status": 200,
+    "date": "2026-12-22T10:40:18.928Z"
+  },
+  {
+    "file": "preview/media/roster-event.webp",
+    "url": "https://roster-id-staging.vercel.app/ru/tournaments/110a9999-ffc6-4054-9df7-7d127e783a8c",
+    "title": "ROSTER",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "status": 200,
+    "date": "2026-12-22T10:40:21.302Z"
+  },
+  {
+    "file": "preview/media/roster-stage-en.webp",
+    "url": "https://roster-id-staging.vercel.app/en",
+    "title": "ROSTER",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "status": 200,
+    "date": "2026-12-22T10:40:24.528Z"
+  },
+  {
+    "file": "preview/media/roster-tournaments-en.webp",
+    "url": "https://roster-id-staging.vercel.app/en/tournaments",
+    "title": "ROSTER",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "status": 200,
+    "date": "2026-12-22T10:40:26.214Z"
+  },
+  {
+    "file": "preview/media/roster-event-en.webp",
+    "url": "https://roster-id-staging.vercel.app/en/tournaments/110a9999-ffc6-4054-9df7-7d127e783a8c",
+    "title": "ROSTER",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "status": 200,
+    "date": "2026-12-22T10:40:27.615Z"
+  },
+  {
+    "file": "preview/media/roster-mobile-en.webp",
+    "url": "https://roster-id-staging.vercel.app/en",
+    "title": "ROSTER",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "status": 200,
+    "date": "2026-12-22T10:40:29.388Z"
+  }
+]
