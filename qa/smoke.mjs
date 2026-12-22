@@ -10,24 +10,13 @@ const browser=await chromium.launch();
 const base="http://127.0.0.1:8080";
 const server=spawn("python3",["-m","http.server","8080"],{stdio:"ignore"});
 try{
- if(!existsSync("assets/roster-stage.webp")){
-  const guest=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
-  const response=await guest.goto("https://roster-id-staging.vercel.app/ru",{waitUntil:"domcontentloaded",timeout:60000});
-  assert.equal(response.status(),200);
-  assert.match(new URL(guest.url()).hostname,/^roster-id-staging\.vercel\.app$/);
-  await guest.locator("main").waitFor({state:"visible",timeout:30000});
-  assert.match(await guest.title(),/ROSTER/i);
-  assert.match(await guest.locator("body").innerText(),/ROSTER/i);
-  assert.doesNotMatch(await guest.title(),/authentication|login|sign in|vercel/i);
-  await guest.evaluate(()=>document.fonts.ready);
-  await sharp(await guest.screenshot({animations:"disabled",type:"png"})).webp({quality:82}).toFile("assets/roster-stage.webp");
-  await guest.close();
- } 
+ assert.ok(existsSync("assets/roster-stage.webp"),"Committed real guest-stage screenshot is required");
  const img=await sharp("assets/roster-stage.webp").metadata();
  assert.equal(img.width,1440);assert.equal(img.height,900);
  await new Promise(r=>setTimeout(r,850));
  for(const language of ["ru","en"])for(const size of [{width:1440,height:900},{width:390,height:844}]){
-  const page=await browser.newPage({viewport:size,reducedMotion:"reduce",javaScriptEnabled:true});
+  const context=await browser.newContext({viewport:size,reducedMotion:"reduce",javaScriptEnabled:true});
+  const page=await context.newPage();
   const errors=[];page.on("pageerror",e=>errors.push(String(e)));
   const url=language==="ru"?base+"/":base+"/en/";
   const resp=await page.goto(url);assert.equal(resp.status(),200);
@@ -52,7 +41,7 @@ try{
   await page.waitForURL(/#contact$/);
   assert.equal(await page.locator(".contact .button.primary").getAttribute("href"),"https://t.me/rchmanoffc");
   assert.deepEqual(errors,[]);
-  await page.close();
+  await context.close();
  }
  for(const language of ["ru","en"])for(const size of [{width:320,height:780},{width:768,height:900}]){
   const page=await browser.newPage({viewport:size,javaScriptEnabled:false});
