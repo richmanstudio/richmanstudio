@@ -78,5 +78,56 @@ try{
   await page.locator("a[hreflang="+(lang==="ru"?"en":"ru")+"]").click();assert.equal(await page.locator("html").getAttribute("lang"),lang==="ru"?"en":"ru");
   await context.close();console.log("PASS no-JS",lang);
  }
+ // Legal routes are separate from the commercial homepage and preserve real local paths.
+ for(const lang of ["ru","en"])for(const kind of ["legal","privacy"])for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:320,height:780}]){
+  const key="legal-"+lang+"-"+kind+"-"+viewport.width;
+  const mobile=viewport.width<700;
+  const context=await browser.newContext({viewport,reducedMotion:"reduce",deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile});
+  const page=await context.newPage();const errors=[];page.on("pageerror",err=>errors.push(String(err)));
+  const home=base+(lang==="en"?"en/":"");
+  const expected=home+kind+"/";
+  await page.goto(home);
+  assert.equal(await page.locator(".contact .primary").getAttribute("href"),tg);
+  assert.equal(await page.locator(".contact a[href^='mailto:']").getAttribute("href"),"mailto:danrichevv@vk.com");
+  const footer=page.locator(".footer-legal a[href='"+kind+"/']");
+  assert.ok(await footer.isVisible());await footer.click();await page.waitForURL(expected);
+  assert.equal(await page.locator("html").getAttribute("lang"),lang);
+  assert.equal(await page.locator("link[rel=canonical]").getAttribute("href"),publicBase+(lang==="en"?"en/":"")+kind+"/");
+  assert.equal(await page.locator(".document-section").count(),kind==="legal"?6:9);
+  assert.match(await page.locator(".document-title").innerText(),/1\.0/);
+  assert.equal(await page.locator("time[datetime='2026-12-22']").count(),1);
+  assert.ok(await page.getByRole("link",{name:"danil.kapshuk123@gmail.com",exact:true}).isVisible());
+  assert.equal(await page.locator("form,input,iframe,script").count(),0);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width,"Overflow "+key);
+  await page.evaluate(()=>document.fonts.ready);
+  assert.ok(await page.evaluate(()=>[...document.fonts].some(f=>f.family.includes("Onest")&&f.status==="loaded")));
+  await page.screenshot({path:"qa-output/"+key+"-hero.png",animations:"disabled"});
+  if(viewport.width===1440||viewport.width===390)await page.screenshot({path:"qa-output/"+key+"-full.png",animations:"disabled",fullPage:true});
+  const axe=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
+  await writeFile("qa-output/axe-"+key+".json",JSON.stringify(axe.violations,null,2));
+  assert.deepEqual(axe.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],"Axe "+key);
+  await page.keyboard.press("Tab");assert.equal(await page.evaluate(()=>document.activeElement?.className),"skip");
+  await page.keyboard.press("Enter");assert.equal(await page.evaluate(()=>document.activeElement?.id),"main");
+  const sibling=kind==="legal"?"privacy":"legal";
+  await page.locator(".document-nav a[href='../"+sibling+"/']").click();await page.waitForURL(home+sibling+"/");
+  assert.equal(await page.locator("html").getAttribute("lang"),lang);
+  const targetLang=lang==="ru"?"en":"ru";
+  await page.locator(".locale a[hreflang="+targetLang+"]").click();
+  assert.equal(await page.locator("html").getAttribute("lang"),targetLang);
+  await page.waitForURL(base+(targetLang==="en"?"en/":"")+sibling+"/");
+  await page.locator(mobile?".document-back-mobile":".document-home").click();
+  await page.waitForURL(base+(targetLang==="en"?"en/":""));
+  assert.deepEqual(errors,[]);await context.close();console.log("PASS",key);
+ }
+ for(const lang of ["ru","en"])for(const kind of ["legal","privacy"]){
+  const context=await browser.newContext({viewport:{width:320,height:780},javaScriptEnabled:false,isMobile:true,hasTouch:true});
+  const page=await context.newPage();const home=base+(lang==="en"?"en/":"");
+  await page.goto(home+kind+"/");assert.ok(await page.locator(".document-title h1").isVisible());
+  assert.equal(await page.locator(".document-section").count(),kind==="legal"?6:9);
+  const next=lang==="ru"?"en":"ru";await page.locator(".locale a[hreflang="+next+"]").click();assert.equal(await page.locator("html").getAttribute("lang"),next);
+  await page.locator(".document-back-mobile").click();await page.waitForURL(base+(next==="en"?"en/":""));
+  await context.close();console.log("PASS legal no-JS",lang,kind);
+ }
+ console.log("PASS: four localized legal routes, 12 viewport/locale/document combinations, 12 axe, no-JS legal navigation and preserved contact links.");
  console.log("PASS: actual project base path, 8 viewport/locale combinations, 8 axe, metadata/font/assets, keyboard, menu, no-JS, CTA.");
 }finally{await browser.close();server.close()}
