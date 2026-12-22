@@ -1,0 +1,35 @@
+name: Portfolio quality gate
+on:
+  pull_request:
+    paths:
+      - "**/*.html"
+      - "**/*.css"
+      - "assets/**"
+      - "qa/**"
+      - ".github/workflows/portfolio-qa.yml"
+  push:
+    branches:
+      - portfolio/conversion-roster
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright@1.51.1 @axe-core/playwright@4.10.2 sharp@0.33.5
+      - run: npx playwright install --with-deps chromium
+      - run: node qa/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portfolio-visual-qa
+          path: |
+            qa-output/
+            assets/roster-stage.webp
+          if-no-files-found: warn
+          retention-days: 7
