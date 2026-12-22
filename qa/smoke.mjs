@@ -54,6 +54,12 @@ try{
   assert.deepEqual(errors,[]);
   await page.close();
  }
+ for(const language of ["ru","en"])for(const size of [{width:320,height:780},{width:768,height:900}]){
+  const page=await browser.newPage({viewport:size,javaScriptEnabled:false});
+  await page.goto(language==="ru"?base+"/":base+"/en/");
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),size.width);
+  await page.close();
+ }
  for(const language of ["ru","en"]){
   const page=await browser.newPage({viewport:{width:390,height:844},javaScriptEnabled:false});
   await page.goto(language==="ru"?base+"/":base+"/en/");
