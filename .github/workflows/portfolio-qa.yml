@@ -4,12 +4,13 @@ on:
     paths:
       - "**/*.html"
       - "**/*.css"
+      - "**/*.js"
       - "assets/**"
       - "qa/**"
       - ".github/workflows/portfolio-qa.yml"
   push:
     branches:
-      - portfolio/conversion-roster
+      - portfolio/studio-editorial-release
 permissions:
   contents: read
 jobs:
@@ -27,9 +28,39 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: portfolio-visual-qa
+          name: portfolio-production-visual-qa
           path: |
             qa-output/
-            assets/roster-stage.webp
-          if-no-files-found: warn
+            assets/roster-*.webp
+            assets/roster-provenance.json
           retention-days: 7
+          if-no-files-found: warn
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright@1.51.1 lighthouse@12.8.2
+      - run: npx playwright install --with-deps chromium
+      - name: Measure local production preview
+        run: |
+          set -e
+          mkdir -p lighthouse-output
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          export CHROME_PATH="$(node -e 'console.log(require("playwright").chromium.executablePath())')"
+          npx lighthouse http://127.0.0.1:8080/ --chrome-flags="--headless --no-sandbox" --quiet --output=json --output-path=lighthouse-output/ru-mobile.json --only-categories=performance,accessibility,best-practices,seo
+          npx lighthouse http://127.0.0.1:8080/en/ --preset=desktop --chrome-flags="--headless --no-sandbox" --quiet --output=json --output-path=lighthouse-output/en-desktop.json --only-categories=performance,accessibility,best-practices,seo
+          node -e 'for(const n of ["ru-mobile","en-desktop"]){const d=require("./lighthouse-output/"+n+".json"); console.log(n,Object.fromEntries(Object.entries(d.categories).map(([k,v])=>[k,v.score==null?null:Math.round(v.score*100)])))}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portfolio-lighthouse-local
+          path: lighthouse-output/
+          retention-days: 7
+          if-no-files-found: warn
