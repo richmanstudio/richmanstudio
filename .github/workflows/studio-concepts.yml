@@ -1,0 +1,29 @@
+name: Studio concept review
+on:
+  push:
+    branches:
+      - portfolio/studio-concepts
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright@1.51.1 @axe-core/playwright@4.10.2 sharp@0.33.5
+      - run: npx playwright install --with-deps chromium
+      - run: node qa/studio-concepts.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-concepts-review
+          path: |
+            studio-qa/
+            preview/
+            assets/roster-stage.webp
+          if-no-files-found: warn
+          retention-days: 7
