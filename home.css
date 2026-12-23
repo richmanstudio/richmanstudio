@@ -414,3 +414,6 @@ h3 { font-weight: 650; line-height: 1.25; letter-spacing: -.02em; }
   .showcase .mobile-art { width: min(74%, 242px); max-height: none; }
   .gallery:not(#arena-direction) .gallery-pair { grid-template-columns: minmax(0,1fr); }
 }
+
+.version-controls { margin-top: 0; margin-bottom: 8px; align-self: flex-start; }
+@media (max-width:699px) { .version-controls { margin-bottom: 5px; gap: 5px 12px; } .version-controls button { font-size: 13px; } }
