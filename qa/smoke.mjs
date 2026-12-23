@@ -22,11 +22,11 @@ await new Promise(r=>server.listen(8080,"127.0.0.1",r));
 const base="http://127.0.0.1:8080"+prefix;
 const publicBase="https://richmanstudio.github.io/richmanstudio/";
 const tg="https://t.me/rchmanoffc",stage="https://roster-id-staging.vercel.app/";
-const browser=await chromium.launch();
+const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:["--no-sandbox"]}:{});
 try{
  const assets=["roster-arena-concept.webp","roster-arena-mobile.webp","roster-arena-tournament.webp","roster-arena-pass.webp","roster-stage.webp","roster-stage-en.webp","roster-tournaments.webp","roster-tournaments-en.webp","roster-event.webp","roster-event-en.webp","roster-mobile.webp","roster-mobile-en.webp"];
  for(const file of assets){const im=await sharp("assets/"+file).metadata();assert.equal(im.width,file.includes("mobile")?390:1440);assert.equal(im.height,file.includes("mobile")?844:900)}
- for(const lang of ["ru","en"])for(const viewport of [{width:1440,height:900},{width:1920,height:1080},{width:390,height:844},{width:320,height:780}]){
+ for(const lang of ["ru","en"])for(const viewport of [{width:1440,height:900},{width:1920,height:1080},{width:1024,height:768},{width:768,height:900},{width:390,height:844},{width:320,height:780}]){
   const key=lang+"-"+viewport.width;
   const mobile=viewport.width<700;
   const context=await browser.newContext({viewport,reducedMotion:"reduce",deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile});
@@ -52,6 +52,22 @@ try{
   await page.screenshot({path:"qa-output/"+key+"-hero.png",animations:"disabled"});
   await page.keyboard.press("Tab");assert.equal(await page.evaluate(()=>document.activeElement?.className),"skip");
   await page.keyboard.press("Enter");assert.equal(await page.evaluate(()=>document.activeElement?.id),"main");
+  // Commercial path: visible hero link to service scope/estimate, with deep links for individual offers.
+  const serviceLink=page.locator(".hero-services");assert.equal(await serviceLink.getAttribute("href"),"#services");
+  const serviceLinkBox=await serviceLink.boundingBox();assert.ok(serviceLinkBox&&serviceLinkBox.height>=44&&serviceLinkBox.y+serviceLinkBox.height<=viewport.height,"Services link must be visible and touch-sized "+key);
+  await serviceLink.click();await page.waitForURL(/#services$/);
+  const serviceHeading=await page.locator("#services h2").boundingBox();assert.ok(serviceHeading&&serviceHeading.y>=0&&serviceHeading.y+serviceHeading.height<=viewport.height,"Service heading after navigation "+key);
+  assert.equal(await page.locator("#services .service-estimate").count(),3);
+  const expectedPrices=lang==="ru"?["От 5 тыс. ₽","От 8 тыс. ₽","От 27 тыс. ₽","От 47 тыс. ₽","От 13 тыс. ₽"]:["From RUB 5k","From RUB 8k","From RUB 27k","From RUB 47k","From RUB 13k"];
+  assert.deepEqual(await page.locator("#services .service-estimate strong").allTextContents(),expectedPrices);
+  const scopes=await page.locator("#services .service-estimate").allTextContents();
+  assert.match(scopes[0],lang==="ru"?/3,9 ч.*6 ч/:/3\.9 hours.*6 hours/s);assert.match(scopes[1],lang==="ru"?/20 ч.*35 ч/s:/20 hours.*35 hours/s);assert.match(scopes[2],lang==="ru"?/10 ч/:/10 hours/);
+  assert.equal(await page.locator(".service-contact").getAttribute("href"),"#contact");
+  for(const service of ["improvements","business-site","agency-development"])assert.equal(await page.locator("#services #"+service).count(),1);
+  for(const concept of ["srez","kromka"])assert.equal(await page.locator("#concepts #"+concept).count(),1);
+  assert.ok(await page.locator("#services .service-note").isVisible());
+  await page.screenshot({path:"qa-output/"+key+"-services.png",animations:"disabled"});
+  await page.locator(".service-contact").click();await page.waitForURL(/#contact$/);assert.equal(await page.locator(".contact .primary").getAttribute("href"),tg);
   for(const image of await page.locator(".gallery img").all()){await image.scrollIntoViewIfNeeded();await image.evaluate(el=>el.decode());assert.equal(await image.evaluate(el=>el.naturalWidth),1440)}
   const concepts=page.locator('.concept-card');assert.equal(await concepts.count(),2);
   for(const [name,href] of [["srez","https://srez-material-study.flightwice.chatgpt.site/"],["kromka","https://kromka-detailing-atelier.flightwice.chatgpt.site/"]]){
@@ -81,7 +97,7 @@ try{
  for(const lang of ["ru","en"]){
   const context=await browser.newContext({viewport:{width:390,height:844},javaScriptEnabled:false,isMobile:true,hasTouch:true});
   const page=await context.newPage();await page.goto(base+(lang==="en"?"en/":""));
-  assert.ok(await page.locator(".hero .primary").isVisible());await page.locator(".mobile-menu summary").click();
+  assert.ok(await page.locator(".hero .primary").isVisible());await page.locator(".hero-services").click();await page.waitForURL(/#services$/);assert.equal(await page.locator("#services .service-estimate").count(),3);await page.goto(base+(lang==="en"?"en/":""));await page.locator(".mobile-menu summary").click();
   assert.ok(await page.locator(".mobile-menu nav a").first().isVisible());
   await page.locator("a[hreflang="+(lang==="ru"?"en":"ru")+"]").click();assert.equal(await page.locator("html").getAttribute("lang"),lang==="ru"?"en":"ru");
   await context.close();console.log("PASS no-JS",lang);
@@ -137,5 +153,5 @@ try{
   await context.close();console.log("PASS legal no-JS",lang,kind);
  }
  console.log("PASS: four localized legal routes, 12 viewport/locale/document combinations, 12 axe, no-JS legal navigation and preserved contact links.");
- console.log("PASS: actual project base path, 8 viewport/locale combinations, 8 axe, metadata/font/assets, keyboard, menu, no-JS, CTA.");
+ console.log("PASS: actual project base path, 12 viewport/locale combinations, 12 axe, metadata/font/assets, keyboard, menu, no-JS, CTA.");
 }finally{await browser.close();server.close()}
