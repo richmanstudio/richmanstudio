@@ -98,6 +98,14 @@ try{
   await chooser.locator('[data-project="srez"]').focus();await page.keyboard.press('Enter');assert.equal(await chooser.locator('[data-project="srez"]').getAttribute('aria-pressed'),'true');
   await page.screenshot({path:"qa-output/"+key+"-interactive.png",animations:"disabled"});
   await chooser.locator('[data-project="roster"]').click();
+  const versions=page.locator('.version-controls');assert.ok(await versions.isVisible());
+  await versions.locator('[data-version="staging"]').click();
+  assert.equal(await versions.locator('[data-version="staging"]').getAttribute('aria-pressed'),'true');
+  assert.ok((await page.locator('.desktop-art').getAttribute('src')).endsWith(lang==='en'?'roster-stage-en.webp':'roster-stage.webp'));
+  assert.ok((await page.locator('[data-project-note]').innerText()).includes(lang==='en'?'Not the approved redesign':'не новая концепция'));
+  await page.screenshot({path:"qa-output/"+key+"-staging.png",animations:"disabled"});
+  await versions.locator('[data-version="concept"]').click();
+  assert.ok((await page.locator('.desktop-art').getAttribute('src')).endsWith('roster-arena-concept.webp'));
   if(mobile){
    const menu=page.locator(".mobile-menu summary");await menu.click();assert.equal(await page.locator(".mobile-menu").getAttribute("open"),"");
    const menuBox=await page.locator(".mobile-menu nav").boundingBox();assert.ok(menuBox&&menuBox.width>=viewport.width-50,"Menu width "+key);
