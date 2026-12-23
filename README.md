@@ -6,3 +6,5 @@ The ROSTER case links to the actual public staging environment in each locale, n
 
 ## Quality gate
 CI tests desktop and mobile in RU/EN with Playwright, confirms actual image loading and correct guest links, no horizontal overflow, keyboard skip, menu, Telegram destination, localization, no-JS navigation and axe WCAG AA. The optional Lighthouse check reports measured scores separately, not simulated metrics.
+
+The two additional cases SREZ and KROMKA are user-approved self-initiated design concepts, not commissioned client work. Their publicly accessible demos contain the source/licence information for the licensed photography, video, type and 3D textures. The portfolio previews are real browser captures of those working sites; no stock mockup source files are distributed.
