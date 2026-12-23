@@ -53,6 +53,14 @@ try{
   await page.keyboard.press("Tab");assert.equal(await page.evaluate(()=>document.activeElement?.className),"skip");
   await page.keyboard.press("Enter");assert.equal(await page.evaluate(()=>document.activeElement?.id),"main");
   for(const image of await page.locator(".gallery img").all()){await image.scrollIntoViewIfNeeded();await image.evaluate(el=>el.decode());assert.equal(await image.evaluate(el=>el.naturalWidth),1440)}
+  const concepts=page.locator('.concept-card');assert.equal(await concepts.count(),2);
+  for(const [name,href] of [["srez","https://srez-material-study.flightwice.chatgpt.site/"],["kromka","https://kromka-detailing-atelier.flightwice.chatgpt.site/"]]){
+   const card=page.locator('[data-concept="'+name+'"]');
+   assert.equal(await card.locator('a').count(),2);
+   for(const link of await card.locator('a').all()){assert.equal(await link.getAttribute("href"),href);assert.equal(await link.getAttribute("target"),"_blank")}
+   const im=card.locator('img');await im.scrollIntoViewIfNeeded();await im.evaluate(el=>el.decode());assert.equal(await im.evaluate(el=>el.naturalWidth),1440);
+  }
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width,"Concept overflow "+key);
   await page.locator(".identity").click();await page.waitForFunction(()=>scrollY<=100);
   await page.screenshot({path:"qa-output/"+key+"-full.png",animations:"disabled",fullPage:true});
   const report=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
