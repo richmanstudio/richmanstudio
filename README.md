@@ -11,3 +11,6 @@ The two additional cases SREZ and KROMKA are user-approved self-initiated design
 
 ## Commercial scope (indicative, not a quotation)
 The listed services are scoped estimates: 5k RUB / 3.9h without external costs, 8k / 6h, landing page 27k / 20h, company site 47k / 35h, agency module 13k / 10h. Confirm the final brief, cash terms and external costs before contracting. The cases remain honestly labeled as an owned product and two self-initiated concepts.
+
+## Portfolio art direction v3
+A project-first editorial composition gives the real product work a full-width stage, brings the two approved demonstrations forward, and separates the service estimates into a distinct navy section. The homepage uses a standalone, self-hosted `home.css`; legally approved routes retain their original stylesheet and content. Motion is deliberately limited to the evidence frame, press/hover feedback and native disclosure navigation, with reduced-motion and forced-colors support. No third-party analytics, external scripts, tracking or new dependencies have been introduced.
