@@ -48,8 +48,8 @@ img { display: block; max-width: 100%; }
 .primary { min-height: 52px; max-width: 100%; width: max-content; display: inline-flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 19px; border: 1px solid transparent; border-radius: 6px; background: var(--blue); color: var(--white); font-weight: 650; font-size: 16px; transition: background 160ms var(--ease), transform 130ms var(--ease); }
 .primary:active { transform: scale(.98); }
 /* One headline, one clear action, one real piece of work. */
-.hero { padding-block: clamp(38px, 5vw, 74px) 46px; }
-.hero-copy { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .8fr); gap: clamp(24px, 5vw, 78px); align-items: end; margin-bottom: clamp(28px, 3.8vw, 50px); }
+.hero { padding-block: clamp(32px, 3.8vw, 50px) 46px; }
+.hero-copy { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .8fr); gap: clamp(24px, 5vw, 78px); align-items: end; margin-bottom: clamp(25px, 3vw, 37px); }
 .hero h1 { font-size: clamp(42px, 5.38vw, 83px); line-height: 1.035; font-weight: 700; letter-spacing: -.04em; max-width: 880px; }
 .hero h1 span { color: var(--blue); }
 .hero-description { padding-bottom: 3px; }

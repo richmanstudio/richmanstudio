@@ -65,7 +65,7 @@ try{
   assert.equal(await page.locator("#services .service-estimate").count(),3);
   const expectedPrices=lang==="ru"?["От 5 тыс. ₽","От 8 тыс. ₽","От 27 тыс. ₽","От 47 тыс. ₽","От 13 тыс. ₽"]:["From RUB 5k","From RUB 8k","From RUB 27k","From RUB 47k","From RUB 13k"];
   assert.deepEqual(await page.locator("#services .service-estimate strong").allTextContents(),expectedPrices);
-  const scopes=await page.locator("#services .service-estimate").allTextContents();
+  const scopes=(await page.locator("#services .service-estimate").allTextContents()).map(text=>text.replace(/\s+/g," ").trim());
   assert.match(scopes[0],lang==="ru"?/3,9 ч.*6 ч/:/3\.9 hours.*6 hours/s);assert.match(scopes[1],lang==="ru"?/20 ч.*35 ч/s:/20 hours.*35 hours/s);assert.match(scopes[2],lang==="ru"?/10 ч/:/10 hours/);
   assert.equal(await page.locator(".service-contact").getAttribute("href"),"#contact");
   for(const service of ["improvements","business-site","agency-development"])assert.equal(await page.locator("#services #"+service).count(),1);
