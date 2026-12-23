@@ -46,6 +46,11 @@ try{
   assert.equal(await heroImage.evaluate(el=>el.naturalWidth),mobile?390:1440);assert.match(await heroImage.getAttribute("src"),/roster-arena-/);assert.equal(await page.locator("#arena-direction .gallery-pair figure").count(),2);assert.ok((await page.locator("#arena-direction").innerText()).includes(lang==="ru"?"концепция":"concept"));
   assert.equal(await page.locator(".hero a.showcase").getAttribute("href"),stage+lang);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width,"Overflow "+key);
+  assert.ok(await page.locator(".work-index h2").isVisible(),"Missing selected-work index "+key);
+  assert.ok(await page.locator("#concepts").evaluate(el=>!!(el.compareDocumentPosition(document.querySelector("#arena-direction")) & Node.DOCUMENT_POSITION_FOLLOWING)),"Concepts must precede detailed product study "+key);
+  const stageBox=await page.locator(".showcase").boundingBox();
+  const proofBox=await heroImage.boundingBox();
+  assert.ok(stageBox&&proofBox&&proofBox.x>=stageBox.x-1&&proofBox.y>=stageBox.y-1&&proofBox.x+proofBox.width<=stageBox.x+stageBox.width+1&&proofBox.y+proofBox.height<=stageBox.y+stageBox.height+1,"Proof cropped "+key);
   const cta=page.locator(".hero .primary");assert.equal(await cta.getAttribute("href"),tg);
   const box=await cta.boundingBox();assert.ok(box&&box.y+box.height<=viewport.height,"CTA below fold "+key);
   const visual=await heroImage.boundingBox();assert.ok(visual&&Math.min(viewport.height,visual.y+visual.height)-visual.y>=100,"Product proof below fold "+key);
