@@ -86,6 +86,18 @@ try{
   await page.screenshot({path:"qa-output/"+key+"-full.png",animations:"disabled",fullPage:true});
   const report=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
   await writeFile("qa-output/axe-"+key+".json",JSON.stringify(report.violations,null,2));assert.deepEqual(report.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],"Axe "+key);
+  const chooser=page.locator('.showcase-controls');assert.ok(await chooser.isVisible());
+  for(const [key,asset,href] of [["srez","srez-concept.webp","https://srez-material-study.flightwice.chatgpt.site/"],["kromka","kromka-concept.webp","https://kromka-detailing-atelier.flightwice.chatgpt.site/"],["roster","roster-arena-concept.webp",stage+lang]]){
+   const option=chooser.locator('[data-project="'+key+'"]');await option.click();
+   assert.equal(await option.getAttribute("aria-pressed"),"true");assert.equal(await chooser.locator('[aria-pressed="true"]').count(),1);
+   assert.equal(await page.locator('.showcase').getAttribute('href'),href);assert.ok((await page.locator('.desktop-art').getAttribute('src')).endsWith(asset));
+   const activeImage=page.locator('.showcase img:visible').first();await activeImage.evaluate(el=>el.decode());
+   assert.ok(await activeImage.isVisible());assert.equal(await page.locator('[data-project-link]').getAttribute('href'),'#'+key);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
+  }
+  await chooser.locator('[data-project="srez"]').focus();await page.keyboard.press('Enter');assert.equal(await chooser.locator('[data-project="srez"]').getAttribute('aria-pressed'),'true');
+  await page.screenshot({path:"qa-output/"+key+"-interactive.png",animations:"disabled"});
+  await chooser.locator('[data-project="roster"]').click();
   if(mobile){
    const menu=page.locator(".mobile-menu summary");await menu.click();assert.equal(await page.locator(".mobile-menu").getAttribute("open"),"");
    const menuBox=await page.locator(".mobile-menu nav").boundingBox();assert.ok(menuBox&&menuBox.width>=viewport.width-50,"Menu width "+key);
@@ -102,7 +114,7 @@ try{
  for(const lang of ["ru","en"]){
   const context=await browser.newContext({viewport:{width:390,height:844},javaScriptEnabled:false,isMobile:true,hasTouch:true});
   const page=await context.newPage();await page.goto(base+(lang==="en"?"en/":""));
-  assert.ok(await page.locator(".hero .primary").isVisible());await page.locator(".hero-services").click();await page.waitForURL(/#services$/);assert.equal(await page.locator("#services .service-estimate").count(),3);await page.goto(base+(lang==="en"?"en/":""));await page.locator(".mobile-menu summary").click();
+  assert.ok(await page.locator(".hero .primary").isVisible());assert.ok(await page.locator(".showcase").isVisible());assert.equal(await page.locator(".showcase-controls").isVisible(),false);await page.locator(".hero-services").click();await page.waitForURL(/#services$/);assert.equal(await page.locator("#services .service-estimate").count(),3);await page.goto(base+(lang==="en"?"en/":""));await page.locator(".mobile-menu summary").click();
   assert.ok(await page.locator(".mobile-menu nav a").first().isVisible());
   await page.locator("a[hreflang="+(lang==="ru"?"en":"ru")+"]").click();assert.equal(await page.locator("html").getAttribute("lang"),lang==="ru"?"en":"ru");
   await context.close();console.log("PASS no-JS",lang);
