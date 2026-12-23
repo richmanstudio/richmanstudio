@@ -11,3 +11,9 @@ The two additional cases SREZ and KROMKA are user-approved self-initiated design
 
 ## Commercial scope (indicative, not a quotation)
 The listed services are scoped estimates: 5k RUB / 3.9h without external costs, 8k / 6h, landing page 27k / 20h, company site 47k / 35h, agency module 13k / 10h. Confirm the final brief, cash terms and external costs before contracting. The cases remain honestly labeled as an owned product and two self-initiated concepts.
+
+## Portfolio art direction v3
+A project-first editorial composition gives the real product work a full-width stage, brings the two approved demonstrations forward, and separates the service estimates into a distinct navy section. The homepage uses a standalone, self-hosted `home.css`; legally approved routes retain their original stylesheet and content. Motion is deliberately limited to the evidence frame, press/hover feedback and native disclosure navigation, with reduced-motion and forced-colors support. No third-party analytics, external scripts, tracking or new dependencies have been introduced.
+
+## Portfolio art direction v4 — Fold
+The studio mark uses a single geometric folded shape, in independent forest/ivory tones. The home page leads with design, code, and outcome; a keyboard-operable project selector shows three real browser captures plus a separately labeled switch between the ROSTER design concept and currently deployed guest staging, with accurate links and project status. No-JS retains ROSTER and separate links to all projects. The SREZ and KROMKA case layouts are deliberately different, and the mobile hero shows portfolio work before the fold. A short cancellable Web Animation API transition acknowledges a pointer-driven selection; keyboard and reduced-motion choices remain immediate. No additional dependency or scroll interception is required. Legal pages, public contact information, scope and pricing are unchanged.

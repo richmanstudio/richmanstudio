@@ -46,6 +46,11 @@ try{
   assert.equal(await heroImage.evaluate(el=>el.naturalWidth),mobile?390:1440);assert.match(await heroImage.getAttribute("src"),/roster-arena-/);assert.equal(await page.locator("#arena-direction .gallery-pair figure").count(),2);assert.ok((await page.locator("#arena-direction").innerText()).includes(lang==="ru"?"концепция":"concept"));
   assert.equal(await page.locator(".hero a.showcase").getAttribute("href"),stage+lang);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width,"Overflow "+key);
+  assert.ok(await page.locator(".work-index h2").isVisible(),"Missing selected-work index "+key);
+  assert.ok(await page.locator("#concepts").evaluate(el=>!!(el.compareDocumentPosition(document.querySelector("#arena-direction")) & Node.DOCUMENT_POSITION_FOLLOWING)),"Concepts must precede detailed product study "+key);
+  const stageBox=await page.locator(".showcase").boundingBox();
+  const proofBox=await heroImage.boundingBox();
+  assert.ok(stageBox&&proofBox&&proofBox.x>=stageBox.x-1&&proofBox.y>=stageBox.y-1&&proofBox.x+proofBox.width<=stageBox.x+stageBox.width+1&&proofBox.y+proofBox.height<=stageBox.y+stageBox.height+1,"Proof cropped "+key);
   const cta=page.locator(".hero .primary");assert.equal(await cta.getAttribute("href"),tg);
   const box=await cta.boundingBox();assert.ok(box&&box.y+box.height<=viewport.height,"CTA below fold "+key);
   const visual=await heroImage.boundingBox();assert.ok(visual&&Math.min(viewport.height,visual.y+visual.height)-visual.y>=100,"Product proof below fold "+key);
@@ -60,7 +65,7 @@ try{
   assert.equal(await page.locator("#services .service-estimate").count(),3);
   const expectedPrices=lang==="ru"?["От 5 тыс. ₽","От 8 тыс. ₽","От 27 тыс. ₽","От 47 тыс. ₽","От 13 тыс. ₽"]:["From RUB 5k","From RUB 8k","From RUB 27k","From RUB 47k","From RUB 13k"];
   assert.deepEqual(await page.locator("#services .service-estimate strong").allTextContents(),expectedPrices);
-  const scopes=await page.locator("#services .service-estimate").allTextContents();
+  const scopes=(await page.locator("#services .service-estimate").allTextContents()).map(text=>text.replace(/\s+/g," ").trim());
   assert.match(scopes[0],lang==="ru"?/3,9 ч.*6 ч/:/3\.9 hours.*6 hours/s);assert.match(scopes[1],lang==="ru"?/20 ч.*35 ч/s:/20 hours.*35 hours/s);assert.match(scopes[2],lang==="ru"?/10 ч/:/10 hours/);
   assert.equal(await page.locator(".service-contact").getAttribute("href"),"#contact");
   for(const service of ["improvements","business-site","agency-development"])assert.equal(await page.locator("#services #"+service).count(),1);
@@ -81,6 +86,26 @@ try{
   await page.screenshot({path:"qa-output/"+key+"-full.png",animations:"disabled",fullPage:true});
   const report=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
   await writeFile("qa-output/axe-"+key+".json",JSON.stringify(report.violations,null,2));assert.deepEqual(report.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],"Axe "+key);
+  const chooser=page.locator('.showcase-controls');assert.ok(await chooser.isVisible());
+  for(const [key,asset,href] of [["srez","srez-concept.webp","https://srez-material-study.flightwice.chatgpt.site/"],["kromka","kromka-concept.webp","https://kromka-detailing-atelier.flightwice.chatgpt.site/"],["roster","roster-arena-concept.webp",stage+lang]]){
+   const option=chooser.locator('[data-project="'+key+'"]');await option.click();
+   assert.equal(await option.getAttribute("aria-pressed"),"true");assert.equal(await chooser.locator('[aria-pressed="true"]').count(),1);
+   assert.equal(await page.locator('.showcase').getAttribute('href'),href);assert.ok((await page.locator('.desktop-art').getAttribute('src')).endsWith(asset));
+   const activeImage=page.locator('.showcase img:visible').first();await activeImage.evaluate(el=>el.decode());
+   assert.ok(await activeImage.isVisible());assert.equal(await page.locator('[data-project-link]').getAttribute('href'),'#'+key);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
+  }
+  await chooser.locator('[data-project="srez"]').focus();await page.keyboard.press('Enter');assert.equal(await chooser.locator('[data-project="srez"]').getAttribute('aria-pressed'),'true');
+  await page.screenshot({path:"qa-output/"+key+"-interactive.png",animations:"disabled"});
+  await chooser.locator('[data-project="roster"]').click();
+  const versions=page.locator('.version-controls');assert.ok(await versions.isVisible());
+  await versions.locator('[data-version="staging"]').click();
+  assert.equal(await versions.locator('[data-version="staging"]').getAttribute('aria-pressed'),'true');
+  assert.ok((await page.locator('.desktop-art').getAttribute('src')).endsWith(lang==='en'?'roster-stage-en.webp':'roster-stage.webp'));
+  assert.ok((await page.locator('[data-project-note]').innerText()).includes(lang==='en'?'Not the approved redesign':'не новая концепция'));
+  await page.screenshot({path:"qa-output/"+key+"-staging.png",animations:"disabled"});
+  await versions.locator('[data-version="concept"]').click();
+  assert.ok((await page.locator('.desktop-art').getAttribute('src')).endsWith('roster-arena-concept.webp'));
   if(mobile){
    const menu=page.locator(".mobile-menu summary");await menu.click();assert.equal(await page.locator(".mobile-menu").getAttribute("open"),"");
    const menuBox=await page.locator(".mobile-menu nav").boundingBox();assert.ok(menuBox&&menuBox.width>=viewport.width-50,"Menu width "+key);
@@ -97,7 +122,7 @@ try{
  for(const lang of ["ru","en"]){
   const context=await browser.newContext({viewport:{width:390,height:844},javaScriptEnabled:false,isMobile:true,hasTouch:true});
   const page=await context.newPage();await page.goto(base+(lang==="en"?"en/":""));
-  assert.ok(await page.locator(".hero .primary").isVisible());await page.locator(".hero-services").click();await page.waitForURL(/#services$/);assert.equal(await page.locator("#services .service-estimate").count(),3);await page.goto(base+(lang==="en"?"en/":""));await page.locator(".mobile-menu summary").click();
+  assert.ok(await page.locator(".hero .primary").isVisible());assert.ok(await page.locator(".showcase").isVisible());assert.equal(await page.locator(".showcase-controls").isVisible(),false);await page.locator(".hero-services").click();await page.waitForURL(/#services$/);assert.equal(await page.locator("#services .service-estimate").count(),3);await page.goto(base+(lang==="en"?"en/":""));await page.locator(".mobile-menu summary").click();
   assert.ok(await page.locator(".mobile-menu nav a").first().isVisible());
   await page.locator("a[hreflang="+(lang==="ru"?"en":"ru")+"]").click();assert.equal(await page.locator("html").getAttribute("lang"),lang==="ru"?"en":"ru");
   await context.close();console.log("PASS no-JS",lang);
