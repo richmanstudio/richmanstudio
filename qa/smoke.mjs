@@ -24,7 +24,7 @@ const publicBase="https://richmanstudio.github.io/richmanstudio/";
 const tg="https://t.me/rchmanoffc",stage="https://roster-id-staging.vercel.app/";
 const browser=await chromium.launch();
 try{
- const assets=["roster-stage.webp","roster-stage-en.webp","roster-tournaments.webp","roster-tournaments-en.webp","roster-event.webp","roster-event-en.webp","roster-mobile.webp","roster-mobile-en.webp"];
+ const assets=["roster-arena-concept.webp","roster-arena-mobile.webp","roster-arena-tournament.webp","roster-arena-pass.webp","roster-stage.webp","roster-stage-en.webp","roster-tournaments.webp","roster-tournaments-en.webp","roster-event.webp","roster-event-en.webp","roster-mobile.webp","roster-mobile-en.webp"];
  for(const file of assets){const im=await sharp("assets/"+file).metadata();assert.equal(im.width,file.includes("mobile")?390:1440);assert.equal(im.height,file.includes("mobile")?844:900)}
  for(const lang of ["ru","en"])for(const viewport of [{width:1440,height:900},{width:1920,height:1080},{width:390,height:844},{width:320,height:780}]){
   const key=lang+"-"+viewport.width;
@@ -38,12 +38,12 @@ try{
   assert.equal(await page.locator('meta[name=robots]').getAttribute("content"),"index,follow");
   assert.ok((await page.locator('meta[name=description]').getAttribute("content")).length>60);
   const og=await page.locator('meta[property="og:image"]').getAttribute("content");
-  assert.equal(og,publicBase+"assets/roster-stage"+(lang==="en"?"-en":"")+".webp");
+  assert.equal(og,publicBase+"assets/roster-arena-concept.webp");
   assert.equal((await page.request.get(og.replace(publicBase,base))).status(),200);
   await page.evaluate(()=>document.fonts.ready);
   assert.ok(await page.evaluate(()=>[...document.fonts].some(f=>f.family.includes("Onest")&&f.status==="loaded")),"Self-hosted Onest not loaded");
   const heroImage=page.locator(".hero img:visible").first();await heroImage.waitFor({state:"visible"});await heroImage.evaluate(el=>el.decode());
-  assert.equal(await heroImage.evaluate(el=>el.naturalWidth),mobile?390:1440);
+  assert.equal(await heroImage.evaluate(el=>el.naturalWidth),mobile?390:1440);assert.match(await heroImage.getAttribute("src"),/roster-arena-/);assert.equal(await page.locator("#arena-direction .gallery-pair figure").count(),2);assert.ok((await page.locator("#arena-direction").innerText()).includes(lang==="ru"?"концепция":"concept"));
   assert.equal(await page.locator(".hero a.showcase").getAttribute("href"),stage+lang);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width,"Overflow "+key);
   const cta=page.locator(".hero .primary");assert.equal(await cta.getAttribute("href"),tg);

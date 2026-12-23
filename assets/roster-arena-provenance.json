@@ -1,0 +1,13 @@
+{
+  "description": "Approved ROSTER Arena design concept, captured from its locally rendered prototype. Not the current live staging build.",
+  "captured": "2026-12-23",
+  "screens": {
+    "roster-arena-concept.webp": "desktop homepage screenshot, cropped to 1440×900",
+    "roster-arena-mobile.webp": "390×844 mobile screenshot",
+    "roster-arena-tournament.webp": "desktop tournament concept cropped to 1440×900",
+    "roster-arena-pass.webp": "cropped prototype Player Pass only, centred on neutral background; illustrative nickname and statistics"
+  },
+  "stage": "https://roster-id-staging.vercel.app/ru",
+  "stage_status": "Current working staging remains separate; new concept integration pending.",
+  "photos": "Yan Krukau / Pexels, illustrative photo; not ROSTER participants."
+}
